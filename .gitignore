@@ -1,0 +1,27 @@
+# Rust / Cargo
+/target/
+**/*.rs.bk
+*.pdb
+
+# Note: Cargo.lock is intentionally tracked because this is a binary application.
+
+# Generated output & logs
+*.csv
+*.log
+
+# Environment & local config
+.env
+.env.local
+
+# Editors & IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+.directory
+.Trash-*
