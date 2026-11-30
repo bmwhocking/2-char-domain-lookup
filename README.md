@@ -7,7 +7,10 @@ Built on **Rust Edition 2024** with `unsafe_code = "forbid"` enforced via Cargo 
 ## Features
 
 * **Flexible CLI (`tcdc`):** Switch between `letters` (676 domains), `digits` (100 domains), or `alphanumeric` (1,296 domains), set concurrency limits, and customize output paths via flags.
-* **Single & Multi-Level TLD Support:** Accepts extensions with or without leading dots (e.g., `.com`, `co.nz`, `.jp`, `org.uk`) and routes WHOIS queries to authoritative registry servers with smart registrar/registrant parsing.
+* **Single & Multi-Level TLD Support:** Accepts extensions with or without leading dots (e.g., `.com`, `co.nz`, `.jp`, `org.uk`) and routes WHOIS queries to authoritative registry servers.
+* **Smart WHOIS & Unregistered Detection:**
+  * Distinguishes explicitly unregistered/available domains (`Unregistered`) from rate-limited or privacy-redacted lookups (`Unknown/Hidden`) by detecting registry "not found" responses (`no match`, `not found`, `no data found`, `220 available`, `status: free`).
+  * Supports multi-line registrar blocks (e.g., Nominet `.uk` / `.co.uk`) and extracts `[Registrant]` and `[Organization]` holder fields for JPRS extensions (`.jp`, `.co.jp`, `.or.jp`).
 * **Async & Rate-Limit Aware:** Powered by `tokio` and `futures`, bounded by a `Semaphore` to prevent overwhelming resolvers or triggering immediate WHOIS IP blocks.
 * **Comprehensive DNS Sweep:** Collects `A`, `AAAA`, `MX`, `TXT`, and `NS` records concurrently using `hickory-resolver`.
 * **Streaming CSV Export:** Writes results directly to disk as tasks finish, using automatic per-scan filenames (`2_<mode>_<tld>.csv`) unless a custom path is specified.
@@ -25,7 +28,6 @@ Requires **Rust 1.85.0+** (for Rust Edition 2024). Install and manage Rust using
   source "$HOME/.cargo/env"
   ```
   *(Ubuntu/Debian users: install a C linker if needed with `sudo apt update && sudo apt install build-essential`.)*
-
 * **Windows:** Download and run [`rustup-init.exe`](https://rustup.rs/).
 
 ### Common `rustup` Commands
@@ -101,6 +103,7 @@ Press `Ctrl+C` at any time to stop an active scan.
 ## Output Schema
 
 Rows stream to the CSV file as lookups finish. If you need strict alphabetical order, sort by the `Domain` column in your spreadsheet viewer or run:
+
 ```bash
 (head -n 1 2_letters_com.csv && tail -n +2 2_letters_com.csv | sort) > sorted.csv
 ```
@@ -108,16 +111,17 @@ Rows stream to the CSV file as lookups finish. If you need strict alphabetical o
 | Column | Source | Format / Notes |
 | :--- | :--- | :--- |
 | `Domain` | Generated | Queried two-character domain (e.g., `aa.co.nz`) |
-| `Registrar` | WHOIS | Registrar name (or `Registrant: ...` for `.jp`), or `Unknown/Hidden` if unavailable/rate-limited |
+| `Registrar` | WHOIS | Registrar name, `Holder: ...` (for `.jp`/`.co.jp` `[Registrant]`/`[Organization]` tags), `Unregistered` (explicit registry "not found"), or `Unknown/Hidden` (rate-limited/redacted) |
 | `Name Servers` | `NS` | Comma-separated authoritative hostnames |
 | `MX Record` | `MX` | Comma-separated mail exchange hosts |
-| `TXT Record` | `TXT` | Pipe-separated (` \| `) TXT strings |
+| `TXT Record` | `TXT` | Pipe-separated (`\|`) TXT strings |
 | `A Record` | `A` | Comma-separated IPv4 addresses |
 | `AAAA Record` | `AAAA` | Comma-separated IPv6 addresses |
 
 ## Rate Limiting & Troubleshooting
 
 * **`Registrar` shows `Unknown/Hidden` partway through a scan:** Port 43 WHOIS servers strictly rate-limit burst queries per IP. Re-run with a lower concurrency flag such as `-c 2` or `-c 3`.
+* **All domains show `Unregistered` with no DNS records on certain ccTLDs:** Some registries prohibit 2-character ASCII registrations entirely (for example, JPRS enforces a 3-character minimum for `.jp`, so only reserved organizational zones like `co.jp` or `or.jp` resolve).
 * **DNS timeouts on consumer routers:** If your local router drops burst UDP DNS packets, you can switch `ResolverConfig::default()` in `src/main.rs` to `ResolverConfig::cloudflare()` or `ResolverConfig::google()`.
 
 ## Dependencies
