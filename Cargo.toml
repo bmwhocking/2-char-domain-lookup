@@ -5,6 +5,10 @@ edition = "2024"
 license = "MIT"
 description = "Concurrent Rust CLI tool that checks DNS and WHOIS records for two-character domains and exports results to CSV."
 
+[[bin]]
+name = "tcdc"
+path = "src/main.rs"
+
 [dependencies]
 tokio = { version = "1.32", features = ["full"] }
 hickory-resolver = { version = "0.24", features = ["tokio-runtime"] }

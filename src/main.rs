@@ -55,18 +55,18 @@ struct DomainData {
 /// Maps common TLDs to their authoritative WHOIS host and query format
 fn build_whois_config(tld: &str) -> String {
     let (host, query) = match tld {
-        "com" | "net" => ("whois.verisign-grs.com", "domain $addr\r\n"),
-        "org" => ("whois.pir.org", "$addr\r\n"),
-        "io" => ("whois.nic.io", "$addr\r\n"),
-        "co" => ("whois.nic.co", "$addr\r\n"),
-        "ai" => ("whois.nic.ai", "$addr\r\n"),
-        "me" => ("whois.nic.me", "$addr\r\n"),
-        "xyz" => ("whois.nic.xyz", "$addr\r\n"),
-        "dev" | "app" => ("whois.nic.google", "$addr\r\n"),
-        "nz" => ("whois.srs.net.nz", "$addr\r\n"),
-        "uk" => ("whois.nic.uk", "$addr\r\n"),
-        "de" => ("whois.denic.de", "-T dn,ace $addr\r\n"),
-        _ => ("whois.iana.org", "$addr\r\n"),
+        "com" | "net" => ("whois.verisign-grs.com", r#"domain $addr\r\n"#),
+        "org" => ("whois.pir.org", r#"$addr\r\n"#),
+        "io" => ("whois.nic.io", r#"$addr\r\n"#),
+        "co" => ("whois.nic.co", r#"$addr\r\n"#),
+        "ai" => ("whois.nic.ai", r#"$addr\r\n"#),
+        "me" => ("whois.nic.me", r#"$addr\r\n"#),
+        "xyz" => ("whois.nic.xyz", r#"$addr\r\n"#),
+        "dev" | "app" => ("whois.nic.google", r#"$addr\r\n"#),
+        "nz" => ("whois.srs.net.nz", r#"$addr\r\n"#),
+        "uk" => ("whois.nic.uk", r#"$addr\r\n"#),
+        "de" => ("whois.denic.de", r#"-T dn,ace $addr\r\n"#),
+        _ => ("whois.iana.org", r#"$addr\r\n"#),
     };
 
     format!(
@@ -91,7 +91,11 @@ async fn main() -> Result<(), Box<dyn Error>> {
 
     let tld = cli.tld.trim().trim_start_matches('.').to_lowercase();
     if tld.is_empty() || !tld.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
-        return Err(format!("Invalid TLD '{}'. Provide a clean extension like 'com' or 'io'.", cli.tld).into());
+        return Err(format!(
+            "Invalid TLD '{}'. Provide a clean extension like 'com' or 'io'.",
+            cli.tld
+        )
+        .into());
     }
 
     let concurrency = usize::from(cli.concurrency);
